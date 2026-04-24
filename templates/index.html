@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Job Portal</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="bg-light">
+
+<!-- 🔥 NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container">
+
+    <a class="navbar-brand" href="/">🚀 Job Portal</a>
+
+    <div class="ms-auto">
+
+      <a href="/my_jobs" class="btn btn-info me-2">📂 My Jobs</a>
+
+      {% if session.get('user') %}
+        <span class="text-white me-3">Welcome {{session['user']}}</span>
+        <a href="/logout" class="btn btn-danger">Logout</a>
+      {% else %}
+        <a href="/login" class="btn btn-light me-2">Login</a>
+        <a href="/signup" class="btn btn-success">Signup</a>
+      {% endif %}
+
+    </div>
+
+  </div>
+</nav>
+
+
+<!-- 🔍 SEARCH -->
+<div class="container mt-5">
+
+<h2 class="text-center">🔍 Find Your Dream Job</h2>
+
+<form method="POST" action="/recommend">
+
+    <input type="text" name="skills" value="{{skills}}" class="form-control mb-3"
+           placeholder="Enter skills (python, ml, react)" required>
+
+    <input type="text" name="location" value="{{location}}" class="form-control mb-3"
+           placeholder="Enter location">
+
+    <button class="btn btn-primary w-100">Find Jobs</button>
+
+</form>
+
+
+<!-- 💼 RESULTS -->
+{% if results %}
+
+<h3 class="mt-5">💼 Recommended Jobs</h3>
+
+{% for job in results %}
+
+<div class="card mt-3 p-3 shadow-sm">
+
+    <!-- Job Info -->
+    <h5>{{job.title}}</h5>
+    <p>{{job.company}} - {{job.location}}</p>
+
+    <!-- Score -->
+    <div class="progress">
+        <div class="progress-bar bg-success"
+             style="width: {{job.score}}%">
+            {{job.score}}%
+        </div>
+    </div>
+
+    <!-- Skill Gap -->
+    <div class="mt-3">
+        <b>Missing Skills:</b><br>
+
+        {% if job.skill_gap %}
+            {% for skill in job.skill_gap %}
+                <a href="https://www.coursera.org/search?query={{skill | urlencode}}" 
+                target="_blank"
+                class="badge bg-danger text-decoration-none me-1">
+                {{skill}}
+                </a>
+            {% endfor %}
+        {% else %}
+            <span class="text-success">No major skill gaps 🎉</span>
+        {% endif %}
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="mt-3">
+
+        <!-- Apply Link -->
+        <button onclick="applyAndOpen('{{job.title}}','{{job.company}}','{{job.location}}','{{job.apply_link}}')" 
+        class="btn btn-primary me-2">
+            🔗 Apply Now
+        </button>
+
+        <!-- Save (AJAX) -->
+        <button onclick="saveJob('{{job.title}}','{{job.company}}','{{job.location}}','{{job.apply_link}}')"
+                class="btn btn-warning me-2">
+            ❤️ Save
+        </button>
+
+    </div>
+
+</div>
+
+{% endfor %}
+
+
+<!-- 🔥 PAGINATION (FIXED POSITION) -->
+{% if total_pages > 1 %}
+
+<div class="mt-5 text-center">
+
+    <!-- Prev -->
+    {% if page > 1 %}
+    <a href="/recommend?skills={{skills}}&location={{location}}&page={{page-1}}"
+       class="btn btn-outline-primary me-2">
+       ⬅ Prev
+    </a>
+    {% endif %}
+
+    <!-- Page Info -->
+    <span class="mx-2">Page {{page}} of {{total_pages}}</span>
+
+    <!-- Next -->
+    {% if page < total_pages %}
+    <a href="/recommend?skills={{skills}}&location={{location}}&page={{page+1}}"
+       class="btn btn-outline-primary ms-2">
+       Next ➡
+    </a>
+    {% endif %}
+
+</div>
+
+{% endif %}
+
+{% endif %}
+
+</div>
+
+
+<!-- 🚀 JAVASCRIPT (NO REFRESH ACTIONS) -->
+<script>
+
+function saveJob(title, company, location, link) {
+
+    fetch('/save_job', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            title: title,
+            company: company,
+            location: location,
+            link: link
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        showToast("❤️ Job Saved!");
+    });
+}
+
+
+function applyJob(title) {
+
+    fetch('/apply_job', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            title: title
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        showToast("✅ Marked as Applied!");
+    });
+}
+
+
+function showToast(message) {
+
+    const toast = document.createElement("div");
+    toast.className = "alert alert-success position-fixed bottom-0 end-0 m-3";
+    toast.innerText = message;
+
+    document.body.appendChild(toast);
+
+    setTimeout(() => {
+        toast.remove();
+    }, 2000);
+}
+
+function applyAndOpen(title, company, location, link) {
+
+    fetch('/save_job', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            title: title,
+            company: company,
+            location: location,
+            link: link,
+            status: "applied"   // 🔥 directly mark applied
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        // ✅ Show message
+        showToast("🎉 Job Applied!");
+
+        // ✅ Open job link
+        window.open(link, "_blank");
+    });
+}
+
+</script>
+
+</body>
+</html>

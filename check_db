@@ -1,0 +1,14 @@
+import sqlite3
+
+conn = sqlite3.connect("jobs.db")
+cursor = conn.cursor()
+
+print("USERS:")
+for row in cursor.execute("SELECT * FROM auth_users"):
+    print(row)
+
+print("\nJOBS:")
+for row in cursor.execute("SELECT * FROM user_jobs"):
+    print(row)
+
+conn.close()
